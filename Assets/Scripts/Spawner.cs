@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Pool;
 
-public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBehaviour, IResettable
+public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBehaviour, ISpawnable
 {
     [Header("Настройки префаба")]
     [SerializeField] protected T Prefab;
@@ -14,7 +14,7 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
     [Header("Настройки спавна")]
     [SerializeField] protected float SpawnRadius = 25f;
     [SerializeField] protected float SpawnCooldown = 0.5f;
-    [SerializeField] protected bool AutoSpawnEnabled = true;
+    [SerializeField] protected bool IsAutoSpawnEnabled = true;
 
     protected ObjectPool<T> Pool;
     protected Coroutine SpawnCoroutine;
@@ -22,6 +22,8 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
     public int TotalSpawned { get; private set; }
     public int TotalCreated { get; private set; }
     public int ActiveCount => Pool?.CountActive ?? 0;
+
+    public event System.Action StatsChanged;
 
     protected virtual void Awake()
     {
@@ -38,8 +40,10 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
 
     protected virtual void OnEnable()
     {
-        if (AutoSpawnEnabled)
+        if (IsAutoSpawnEnabled)
+        {
             SpawnCoroutine = StartCoroutine(SpawnRoutine());
+        }
     }
 
     protected virtual void OnDisable()
@@ -52,21 +56,9 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
         Pool?.Clear();
     }
 
-    private IEnumerator SpawnRoutine()
+    public void Release(T obj)
     {
-        var wait = new WaitForSeconds(SpawnCooldown);
-        while (enabled)
-        {
-            yield return wait;
-            Spawn();
-        }
-    }
-
-    protected virtual void Spawn()
-    {
-        T obj = Pool.Get();
-        SetPosition(obj, CalculateSpawnPosition());
-        TotalSpawned++;
+        Pool.Release(obj);
     }
 
     public void SpawnAt(Vector3 position)
@@ -74,6 +66,20 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
         T obj = Pool.Get();
         SetPosition(obj, position);
         TotalSpawned++;
+        InvokeStatsChanged();
+    }
+
+    protected void InvokeStatsChanged()
+    {
+        StatsChanged?.Invoke();
+    }
+
+    protected virtual void Spawn()
+    {
+        T obj = Pool.Get();
+        SetPosition(obj, CalculateSpawnPosition());
+        TotalSpawned++;
+        InvokeStatsChanged();
     }
 
     protected virtual void SetPosition(T obj, Vector3 position)
@@ -87,11 +93,13 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
     {
         obj.Reset();
         obj.gameObject.SetActive(true);
+        InvokeStatsChanged();
     }
 
     protected virtual void OnReleaseObject(T obj)
     {
         obj.gameObject.SetActive(false);
+        InvokeStatsChanged();
     }
 
     protected virtual void OnDestroyObject(T obj)
@@ -105,12 +113,20 @@ public abstract class Spawner<T> : MonoBehaviour, ISpawnerStats where T : MonoBe
         return transform.position + new Vector3(randomCircle.x, 0f, randomCircle.y);
     }
 
-    public void Release(T obj)
-    {
-        Pool.Release(obj);
-    }
     protected void IncrementCreatedCount()
     {
         TotalCreated++;
+        InvokeStatsChanged();
+    }
+
+    private IEnumerator SpawnRoutine()
+    {
+        var wait = new WaitForSeconds(SpawnCooldown);
+
+        while (enabled)
+        {
+            yield return wait;
+            Spawn();
+        }
     }
 }

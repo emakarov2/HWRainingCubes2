@@ -17,7 +17,9 @@ public class ColorChanger : MonoBehaviour
     public bool TryApplyRandomColor()
     {
         if (_isColored)
-            return false;
+        { 
+            return false; 
+        }
 
         _renderer.material.color = Random.ColorHSV();
         _isColored = true;

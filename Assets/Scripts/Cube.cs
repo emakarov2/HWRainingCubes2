@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
-public class Cube : MonoBehaviour, IResettable
+public class Cube : MonoBehaviour, ISpawnable
 {
     private Timer _timer;
     private Rigidbody _rigidbody;

@@ -1,6 +1,5 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 public abstract class SpawnerStatsDisplay<TSpawner> : MonoBehaviour
     where TSpawner : MonoBehaviour, ISpawnerStats
@@ -10,7 +9,24 @@ public abstract class SpawnerStatsDisplay<TSpawner> : MonoBehaviour
     [SerializeField] protected TextMeshProUGUI TotalCreatedText;
     [SerializeField] protected TextMeshProUGUI ActiveCountText;
 
-    protected virtual void Update()
+    protected virtual void OnEnable()
+    {
+        if (Spawner != null)
+        {
+            Spawner.StatsChanged += UpdateStats;
+            UpdateStats();
+        }
+    }
+
+    protected virtual void OnDisable()
+    {
+        if (Spawner != null)
+        {
+            Spawner.StatsChanged -= UpdateStats;
+        }
+    }
+
+    private void UpdateStats()
     {
         if (Spawner != null)
         {

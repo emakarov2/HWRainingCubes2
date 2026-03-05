@@ -31,25 +31,14 @@ public class BombSpawner : Spawner<Bomb>
             if (cube != null)
                 cube.TimeWasted -= OnCubeTimeWasted;
         }
+
         _trackedCubes.Clear();
     }
 
-    private void OnCubeSpawned(Cube cube)
+    protected override void OnDestroyObject(Bomb bomb)
     {
-        if (_trackedCubes.Contains(cube) == false)
-        {
-            cube.TimeWasted += OnCubeTimeWasted;
-            _trackedCubes.Add(cube);
-        }
-
-    }
-
-    private void OnCubeTimeWasted(Cube cube)
-    {
-        cube.TimeWasted -= OnCubeTimeWasted;
-        _trackedCubes.Remove(cube);
-
-        SpawnAt(cube.transform.position);
+        bomb.Exploded -= OnBombExploded;
+        base.OnDestroyObject(bomb);
     }
 
     protected override Bomb CreateObject()
@@ -60,14 +49,25 @@ public class BombSpawner : Spawner<Bomb>
         return bomb;
     }
 
+    private void OnCubeSpawned(Cube cube)
+    {
+        if (_trackedCubes.Contains(cube) == false)
+        {
+            cube.TimeWasted += OnCubeTimeWasted;
+            _trackedCubes.Add(cube);
+        }
+    }
+
+    private void OnCubeTimeWasted(Cube cube)
+    {
+        cube.TimeWasted -= OnCubeTimeWasted;
+        _trackedCubes.Remove(cube);
+
+        SpawnAt(cube.transform.position);
+    }
+
     private void OnBombExploded(Bomb bomb)
     {
         Release(bomb);
-    }
-
-    protected override void OnDestroyObject(Bomb bomb)
-    {
-        bomb.Exploded -= OnBombExploded;
-        base.OnDestroyObject(bomb);
     }
 }
